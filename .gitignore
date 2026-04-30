@@ -1,0 +1,20 @@
+# CLion / IntelliJ
+.idea/
+*.iml
+
+# CMake
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+cmake_install.cmake
+
+# Build artifacts
+build/
+out/
+
+# OS
+.DS_Store
+
+# Conan
+CMakeUserPresets.json
