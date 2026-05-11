@@ -56,17 +56,10 @@ void send_u64(int sock, uint64_t v) {
 int main(int argc, char* argv[]) {
 
 
-    if(argc !=1){
-        std::cout<<"main"<<std::endl; //B must be passed in bytes
+    if(argc !=2){
+        std::cout<<"main PORT"<<std::endl; //B must be passed in bytes
         return 0;
     }
-
-    // size_t L = atoi(argv[1]);
-    // size_t B = atoi(argv[2]); 
-    // size_t Z = atoi(argv[3]);
-    // size_t S = atoi(argv[4]); 
-    // size_t log_n = atoi(argv[5]);
-    // size_t seed_bits = atoi(argv[6]);
 
 
     int server_fd, new_socket;
@@ -74,7 +67,7 @@ int main(int argc, char* argv[]) {
     int opt = 1; //FORZA IL RIUSO DELL'IP O DELLA PORTA?
     int addrlen = sizeof(address);
 
-    int PORT = 5000;
+    int PORT = atoi(argv[1]);
 
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (server_fd == 0) {
@@ -316,16 +309,7 @@ int main(int argc, char* argv[]) {
                     break;
                 }
             }
-
-
-
-
-
-
         }
-
-        
-
     }
     
     close(server_fd);
