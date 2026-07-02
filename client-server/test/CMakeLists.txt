@@ -11,8 +11,8 @@ include_directories(  ~/include)
 include_directories(  ~/lib)
 link_directories(~/lib)
 
-add_executable(main_server ../../server/src/main_server.cpp)
+add_executable(main_server ../server/main_server.cpp)
 target_link_libraries(main_server)
 
-add_executable(main_client ../test/client/main_client.cpp)
+add_executable(main_client ./main_client.cpp)
 target_link_libraries(main_client divsufsort sdsl divsufsort64)

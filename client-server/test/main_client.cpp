@@ -1,4 +1,4 @@
-#include "../../client/src/client.hpp"
+#include "../client/client.hpp"
 
 int main(int argc, char* argv[]) {
 
