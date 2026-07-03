@@ -289,9 +289,14 @@ class Client {
                 metadata_content.push_back(partial_content);
             }
 
-            //seed: IMPELEMENT THE LOGIC OF THE SEED. CURRENTLY SET TO 0 FOR ALL THE BUCKETS
+            //random generation of the seed            
+            unsigned char seed_bytes[16];
+            if (RAND_bytes(seed_bytes, seed_bits>>3) != 1) { //seed_bits>>3 = seed_bits/8
+                std::cerr<<"ERROR IN THE SEED GENERATION "<<std::endl;
+                exit(EXIT_FAILURE);
+            }
             for(size_t i=0; i<16; i++){
-                metadata_content.push_back((unsigned char) 0);
+                metadata_content.push_back(seed_bytes[i]);
             }
 
             if(metadata_size != metadata_content.size()){
