@@ -193,9 +193,12 @@ class RingORAMTree {
 
             // std::cout<<"old counter "<<counter<<std::endl;
 
+            // std::cout<<"\nCOUNTER "<<counter<<std::endl;
+
             counter += plus_1_of_counter;
 
-            // std::cout<<"new counter "<<counter<<std::endl;
+            // std::cout<<"COUNTER +1 "<<counter<<std::endl;
+            // std::cout<<"plus_1_of_counter "<<plus_1_of_counter<<std::endl;
 
             //UPDATE VALIDITY BIT
             if(validity_bit_id < counter_bits_to_discard){
@@ -344,8 +347,19 @@ class RingORAMTree {
 
             //metadata size per bucket
             // log S + 2(Z+S) + Z log n + 128 bits
-            size_t metadata_size_bits = std::ceil(std::log2((double)S)) + ((Z+S)<<1) + Z * log_n + seed_bits; //2*(Z+S) = (Z+S)<<1
-            size_t metadata_size_bytes = std::ceil((double)metadata_size_bits/8);
+            size_t metadata_first_part_bits = std::ceil(std::log2((double)S)) + Z+S;
+            size_t metadata_first_part_bytes = std::ceil((double)metadata_first_part_bits/8);
+
+            //useful for update of counter and validity bits
+            size_t counter_size_bits = std::ceil(std::log2((double)S)) + metadata_first_part_bytes*8 - metadata_first_part_bits;
+            size_t counter_size_bytes = std::ceil((double)counter_size_bits/8);
+            size_t counter_bits_to_discard = counter_size_bytes * 8 - counter_size_bits;
+            size_t plus_1_of_counter = 1ULL<<counter_bits_to_discard; //= pow(2,counter_bits_to_discard);
+
+            size_t metadata_second_part_bits = Z+S + Z * log_n + seed_bits;
+            size_t metadata_second_part_bytes = std::ceil((double)metadata_second_part_bits/8);
+
+            size_t metadata_size_bytes = metadata_first_part_bytes + metadata_second_part_bytes;
 
             //total bucket size = metadata + (Z+S)B bits
             size_t bucket_size = metadata_size_bytes + (Z+S)*B;
@@ -353,13 +367,6 @@ class RingORAMTree {
             size_t tree_size = bucket_size * number_of_nodes;
             //number of leaves of the tree
             size_t number_leaves = 1ULL<<L; //= pow(2, L);
-
-            //useful for update of counter and validity bits
-            size_t counter_size_bits = std::ceil(std::log2((double)S)) + metadata_size_bytes*8 - metadata_size_bits;
-            size_t counter_size_bytes = std::ceil((double)counter_size_bits/8);
-            size_t counter_bits_to_discard = counter_size_bytes * 8 - counter_size_bits;
-            size_t plus_1_of_counter = 1ULL<<counter_bits_to_discard; //= pow(2,counter_bits_to_discard);
-
 
             this->metadata_size = metadata_size_bytes;
             this->bucket_size = bucket_size;
@@ -394,8 +401,19 @@ class RingORAMTree {
 
             //metadata size per bucket
             // log S + 2(Z+S) + Z log n + 128 bits
-            size_t metadata_size_bits = std::ceil(std::log2((double)S)) + ((Z+S)<<1) + Z * log_n + seed_bits; //2*(Z+S) = (Z+S)<<1
-            size_t metadata_size_bytes = std::ceil((double)metadata_size_bits/8);
+            size_t metadata_first_part_bits = std::ceil(std::log2((double)S)) + Z+S;
+            size_t metadata_first_part_bytes = std::ceil((double)metadata_first_part_bits/8);
+
+            //useful for update of counter and validity bits
+            size_t counter_size_bits = std::ceil(std::log2((double)S)) + metadata_first_part_bytes*8 - metadata_first_part_bits;
+            size_t counter_size_bytes = std::ceil((double)counter_size_bits/8);
+            size_t counter_bits_to_discard = counter_size_bytes * 8 - counter_size_bits;
+            size_t plus_1_of_counter = 1ULL<<counter_bits_to_discard; //= pow(2,counter_bits_to_discard);
+
+            size_t metadata_second_part_bits = Z+S + Z * log_n + seed_bits;
+            size_t metadata_second_part_bytes = std::ceil((double)metadata_second_part_bits/8);
+
+            size_t metadata_size_bytes = metadata_first_part_bytes + metadata_second_part_bytes;
 
             //total bucket size = metadata + (Z+S)B bits
             size_t bucket_size = metadata_size_bytes + (Z+S)*B;
@@ -403,13 +421,6 @@ class RingORAMTree {
             size_t tree_size = bucket_size * number_of_nodes;
             //number of leaves of the tree
             size_t number_leaves = 1ULL<<L; //= pow(2, L);
-
-            //useful for update of counter and validity bits
-            size_t counter_size_bits = std::ceil(std::log2((double)S)) + metadata_size_bytes*8 - metadata_size_bits;
-            size_t counter_size_bytes = std::ceil((double)counter_size_bits/8);
-            size_t counter_bits_to_discard = counter_size_bytes * 8 - counter_size_bits;
-            size_t plus_1_of_counter = 1ULL<<counter_bits_to_discard; //= pow(2,counter_bits_to_discard);
-
 
             this->metadata_size = metadata_size_bytes;
             this->bucket_size = bucket_size;

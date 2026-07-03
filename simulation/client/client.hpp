@@ -48,6 +48,8 @@ class Client {
         //number of leaves
         size_t number_leaves;
 
+        size_t metadata_unencrypt_size; 
+
         //number of bytes the countain the counter of the accesses to the bucket (we include here the padding bits needed to have metadata blocks size multiple of 8 bits)
         size_t counter_size_bytes;
         //bits inside the bytes with the counter that are used insted for validity bits
@@ -67,7 +69,7 @@ class Client {
         Stash stash;
         Network_interface network;
         
-
+        Encryption crypto;
 
         //***************CLIENT SETTING *******************/
 
@@ -234,6 +236,8 @@ class Client {
             }
 
 
+            // std::cerr<<"METADATA CONTENT SIZE AFTER VALIDITY BITS "<<metadata_content.size()<<std::endl;
+
             //WRITING THE IDS
 
             unsigned char partial_content = (unsigned char) 0;
@@ -282,10 +286,19 @@ class Client {
                 }
             }
 
+            if(metadata_content.size() + 16 == metadata_size -1){
+                metadata_content.push_back(partial_content);
+            }
+
+            //add the padding 
+            // std::cerr<<"METADATA CONTENT SIZE AFTER CHECKING BITS "<<metadata_content.size()<<std::endl;
+
+
             //seed: IMPELEMENT THE LOGIC OF THE SEED. CURRENTLY SET TO 0 FOR ALL THE BUCKETS
             for(size_t i=0; i<16; i++){
                 metadata_content.push_back((unsigned char) 0);
             }
+
 
             if(metadata_size != metadata_content.size()){
                 std::cerr<<"ERROR in metadata block creation: final size different from expected "<<std::endl;
@@ -417,12 +430,55 @@ class Client {
         }
 
 
+
+        void encrypt_metadata_block(std::string & plain_metadata, std::string & encrypted_metadata, uint64_t bucket_id){
+
+            encrypted_metadata = plain_metadata.substr(0, metadata_unencrypt_size);
+
+            std::string metadata_to_encrypt = plain_metadata.substr(metadata_unencrypt_size);
+
+            if(metadata_to_encrypt.size() + metadata_unencrypt_size != metadata_size){
+                std::cerr<<"ERORR IN THE METADATA SIZE TO ENCRYPT "<<std::endl;
+                exit(EXIT_FAILURE);
+            }
+
+            std::string metadata_encrypted;
+            crypto.encrypt_data(metadata_to_encrypt, metadata_encrypted, bucket_id, metadata_to_encrypt.size());
+
+            encrypted_metadata.append(metadata_encrypted);
+
+        }
+
+
+        void decrypt_metadata_block(std::string & encrypted_metadata, std::string & plain_metadata, uint64_t bucket_id){
+
+            plain_metadata = encrypted_metadata.substr(0, metadata_unencrypt_size);
+
+            std::string metadata_to_decrypt = encrypted_metadata.substr(metadata_unencrypt_size);
+
+            if(metadata_to_decrypt.size() + metadata_unencrypt_size != metadata_size){
+                std::cerr<<"ERORR IN THE METADATA SIZE TO DECRYPT "<<std::endl;
+                exit(EXIT_FAILURE);
+            }
+
+            std::string metadata_decrypted;
+            crypto.decrypt_data(metadata_to_decrypt, metadata_decrypted, bucket_id, metadata_to_decrypt.size());
+
+            plain_metadata.append(metadata_decrypted);
+
+        }
+
+
+        
+
+
+
         //************** BUCKET CREATION/READING *************/
 
 
 
         //given up to Z blocks, creates the buckets
-        void create_bucket(std::vector<size_t> & blocks_ids, std::vector<std::string> & blocks_content, std::string & bucket_content){
+        void create_encrypted_bucket(std::vector<size_t> & blocks_ids, std::vector<std::string> & blocks_content, std::string & bucket_content, uint64_t bucket_id){
 
             if(blocks_ids.size() != blocks_content.size()){
                 std::cerr<<"ERROR in the creation of a bucket: non matching number of blocks id and content "<<std::endl;
@@ -431,7 +487,11 @@ class Client {
 
             std::shuffle(random_permutation.begin(), random_permutation.end(), g);
 
-            create_metadata_block(blocks_ids, bucket_content);
+            std::string metadata;
+            create_metadata_block(blocks_ids, metadata);
+
+            //ENCRYPT METADATA
+            encrypt_metadata_block(metadata, bucket_content, bucket_id);
 
             std::string encrypted_string;
             for(size_t i=0; i<Z+S; i++){
@@ -559,13 +619,26 @@ class Client {
             size_t leaf = position_map[block_id];
 
             //get metadata of the path from the server 
-            std::vector<std::string> metadata;
-            network.get_path_metadata(leaf, metadata, metadata_size, L+1);
+            std::vector<std::string> encrypted_metadata;
+            network.get_path_metadata(leaf, encrypted_metadata, metadata_size, L+1);
 
-            if(metadata.size()!=L+1){
+            if(encrypted_metadata.size()!=L+1){
                 std::cerr<<"ERROR: number of read metadata blocks != L+1"<<std::endl;
             }
 
+
+            std::vector<std::string> metadata;
+            size_t bucket_id;
+
+            for(uint64_t i=0 ; i<L+1; i++){
+                std::string plain_metadata;
+                bucket_id = (leaf >> L - i) + (1ULL<<i) -1;
+
+                decrypt_metadata_block(encrypted_metadata[i], plain_metadata, bucket_id);
+                metadata.push_back(plain_metadata);
+            }
+
+            encrypted_metadata.clear();
             
 
             std::vector<size_t> blocks_pos;
@@ -817,14 +890,14 @@ class Client {
 
 
 
-        void generate_new_buckets(size_t path_id_reshuffle, std::vector<std::string> & new_contents){
+        void generate_new_buckets(size_t path_id, std::vector<std::string> & new_contents){
 
             std::vector<std::vector<size_t>> ids;
             std::vector<std::vector<std::string>> contents;
 
             // stash.print_stash_state();
 
-            select_path_blocks(path_id_reshuffle, ids, contents);
+            select_path_blocks(path_id, ids, contents);
 
             // std::cerr<<"selected blocks from the stash"<<std::endl;
             // for(size_t i=0; i<ids.size(); i++){
@@ -836,7 +909,10 @@ class Client {
             // //permutation is done by the create_bucket_method
             for(size_t i=0; i<L+1; i++){
                 std::string bucket_content;
-                create_bucket(ids[i], contents[i], bucket_content);
+
+                size_t bucket_id = (path_id >> L - i) + (1ULL<<i) -1;
+
+                create_encrypted_bucket(ids[i], contents[i], bucket_content, bucket_id);
 
                 new_contents.push_back(bucket_content);
             }
@@ -852,8 +928,26 @@ class Client {
         void path_reshuffle(size_t path_id_reshuffle){
 
             //read metadata of the path
+            std::vector<std::string> encrypted_metadata;
+            network.get_path_metadata(path_id_reshuffle, encrypted_metadata, metadata_size, L+1);
+
+            if(encrypted_metadata.size()!=L+1){
+                std::cerr<<"ERROR: number of read metadata blocks != L+1"<<std::endl;
+            }
+
             std::vector<std::string> metadata;
-            network.get_path_metadata(path_id_reshuffle, metadata, metadata_size, L+1);
+            size_t bucket_id;
+
+            for(uint64_t i=0 ; i<L+1; i++){
+                std::string plain_metadata;
+                bucket_id = (path_id_reshuffle >> L - i) + (1ULL<<i) -1;
+
+                decrypt_metadata_block(encrypted_metadata[i], plain_metadata, bucket_id);
+                metadata.push_back(plain_metadata);
+            }
+
+            encrypted_metadata.clear();
+
 
             // std::cerr<<"read metadata "<<std::endl;
 
@@ -975,7 +1069,9 @@ class Client {
             select_bucket_blocks(path_id, level, blocks_ids, blocks_contents);
 
             std::string bucket_content;
-            create_bucket(blocks_ids, blocks_contents, bucket_content);
+            size_t bucket_id = (path_id >> L - level) + (1ULL<<level) -1;
+
+            create_encrypted_bucket(blocks_ids, blocks_contents, bucket_content, bucket_id);
 
             network.end_bucket_early_reshuffle(path_id, level, bucket_content, bucket_size);
         }
@@ -1081,8 +1177,19 @@ class Client {
 
             //metadata size per bucket
             // log S + 2(Z+S) + Z log n + 128 bits
-            size_t metadata_size_bits = std::ceil(std::log2((double)S)) + ((Z+S)<<1) + Z * log_n + seed_bits; //2*(Z+S) = (Z+S)<<1
-            size_t metadata_size_bytes = std::ceil((double)metadata_size_bits/8);
+            size_t metadata_first_part_bits = std::ceil(std::log2((double)S)) + Z+S;
+            size_t metadata_first_part_bytes = std::ceil((double)metadata_first_part_bits/8);
+
+            //useful for update of counter and validity bits
+            size_t counter_size_bits = std::ceil(std::log2((double)S)) + metadata_first_part_bytes*8 - metadata_first_part_bits;
+            size_t counter_size_bytes = std::ceil((double)counter_size_bits/8);
+            size_t counter_bits_to_discard = counter_size_bytes * 8 - counter_size_bits;
+            size_t plus_1_of_counter = 1ULL<<counter_bits_to_discard; //= pow(2,counter_bits_to_discard);
+
+            size_t metadata_second_part_bits = Z+S + Z * log_n + seed_bits;
+            size_t metadata_second_part_bytes = std::ceil((double)metadata_second_part_bits/8);
+
+            size_t metadata_size_bytes = metadata_first_part_bytes + metadata_second_part_bytes;
 
             //total bucket size = metadata + (Z+S)B bits
             size_t bucket_size = metadata_size_bytes + (Z+S)*B;
@@ -1091,14 +1198,11 @@ class Client {
             //number of leaves of the tree
             size_t number_leaves = 1ULL<<L; //= pow(2, L);
 
-            //useful for update of counter and validity bits
-            size_t counter_size_bits = std::ceil(std::log2((double)S)) + metadata_size_bytes*8 - metadata_size_bits;
-            size_t counter_size_bytes = std::ceil((double)counter_size_bits/8);
-            size_t counter_bits_to_discard = counter_size_bytes * 8 - counter_size_bits;
-            size_t plus_1_of_counter = 1ULL<<counter_bits_to_discard; //= pow(2,counter_bits_to_discard);
+            
 
 
             this->metadata_size = metadata_size_bytes;
+            this->metadata_unencrypt_size = metadata_first_part_bytes;
             this->bucket_size = bucket_size;
             this->tree_size = tree_size;
             this->number_leaves = number_leaves;
@@ -1126,6 +1230,8 @@ class Client {
             }
 
             this->num_queries = 0;
+
+            crypto.initialize(0, number_of_nodes, Z, S);
         }
 
 
@@ -1212,7 +1318,7 @@ class Client {
 
                 std::string bucket_content;
                 //create the bucket to store on the server
-                create_bucket(blocks_ids, blocks_content, bucket_content);
+                create_encrypted_bucket(blocks_ids, blocks_content, bucket_content, i);
 
                 //ask the server to store the bucket
                 network.fill_bucket(bucket_content, i);

@@ -44,11 +44,11 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    client_1.close_connection(position_map_file, stash_file, counting_queries_files);
+    // client_1.close_connection(position_map_file, stash_file, counting_queries_files);
 
 
     // client_1.connect_to_server(5000, IP); //after the connection a tree must be created, or loaded
-    client_1.select_tree("text.txt", "text_ps.txt", "text_stash.txt", "text_num_queries.txt");
+    // client_1.select_tree("text.txt", "text_ps.txt", "text_stash.txt", "text_num_queries.txt");
 
     
     for(int j=0; j<5; j++){
@@ -64,19 +64,19 @@ int main(int argc, char* argv[]) {
     
     //***************************** TEST 2 ************************/
 
-    Client client_2(B, N, Z, seed_bits);
-    client_2.change_stash_capacity(stash_capacity);
-    client_2.get_client_state();
-    // client_2.connect_to_server(5000, IP); 
-    client_2.select_tree("text.txt", "text_ps.txt", "text_stash.txt", "text_num_queries.txt");
+    // Client client_2(B, N, Z, seed_bits);
+    // client_2.change_stash_capacity(stash_capacity);
+    // client_2.get_client_state();
+    // // client_2.connect_to_server(5000, IP); 
+    // client_2.select_tree("text.txt", "text_ps.txt", "text_stash.txt", "text_num_queries.txt");
     
-    for(int j=0; j<5; j++){
-        for(int i=N-1; i>=0; i--){
-            client_2.query(i, block_content, true);
-        }
-    }
+    // for(int j=0; j<5; j++){
+    //     for(int i=N-1; i>=0; i--){
+    //         client_2.query(i, block_content, true);
+    //     }
+    // }
 
-    client_2.close_connection(position_map_file, stash_file, counting_queries_files);
+    // client_2.close_connection(position_map_file, stash_file, counting_queries_files);
 
 
 
