@@ -43,7 +43,12 @@ int main(int argc, char* argv[]) {
     // client_1.connect_to_server(5000, IP); //after the connection a tree must be created, or loaded
     // client_1.select_tree("text.txt", "text_ps.txt", "text_stash.txt", "text_num_queries.txt");
 
-    
+    for(int j=0; j<5; j++){
+        for(int i=0; i<N; i++){
+            client_1.query(i, block_content, false);
+        }
+    }
+
     for(int j=0; j<5; j++){
         for(int i=0; i<N; i++){
             client_1.query(i, block_content, true);
