@@ -40,7 +40,7 @@ int main(int argc, char* argv[]) {
 
     for(int j=0; j<5; j++){
         for(int i=0; i<N; i++){
-            client_1.query(i, block_content, true);
+            client_1.query(i, block_content, false);
         }
     }
 
