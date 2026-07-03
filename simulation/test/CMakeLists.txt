@@ -14,4 +14,4 @@ include_directories(  ~/lib)
 link_directories(~/lib)
 
 add_executable(main_client ./main_client.cpp)
-target_link_libraries(main_client divsufsort sdsl divsufsort64  blake3 ssl crypto)
+target_link_libraries(main_client divsufsort sdsl divsufsort64 blake3 ssl crypto)

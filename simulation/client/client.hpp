@@ -491,15 +491,15 @@ class Client {
             create_metadata_block(blocks_ids, metadata);
 
             //ENCRYPT METADATA
-            encrypt_metadata_block(metadata, bucket_content, bucket_id);
+            encrypt_metadata_block(metadata, bucket_content, bucket_id*(Z+S+1)); //metadata is the first block of the bucket
 
             std::string encrypted_string;
             for(size_t i=0; i<Z+S; i++){
                 if(random_permutation[i] < blocks_ids.size()){ //real block
-                    encrypt_data(blocks_content[random_permutation[i]], encrypted_string);
+                    crypto.encrypt_data(blocks_content[random_permutation[i]], encrypted_string, bucket_id*(Z+S+1)+i+1, B);
                 }
                 else{
-                    encrypt_data(dummy_content, encrypted_string);
+                    crypto.encrypt_data(dummy_content, encrypted_string, bucket_id*(Z+S+1)+i+1, B); //+1 because position 0 is for metadata
                 }
                 bucket_content.append(encrypted_string);
             }
@@ -634,7 +634,7 @@ class Client {
                 std::string plain_metadata;
                 bucket_id = (leaf >> L - i) + (1ULL<<i) -1;
 
-                decrypt_metadata_block(encrypted_metadata[i], plain_metadata, bucket_id);
+                decrypt_metadata_block(encrypted_metadata[i], plain_metadata, bucket_id*(Z+S+1));
                 metadata.push_back(plain_metadata);
             }
 
@@ -669,18 +669,29 @@ class Client {
                 stash.get_block_content(block_id, block_content);
             }
             else{
+
                 if(xor_blocks){
-                    for(size_t i=0; i<=L; i++){
-                        //LOGIC MUST BE IMPLEMENTED!!!!
+                    for(size_t i=0; i<L+1; i++){
+
+                        if(i == level_real_block){
+                            continue;
+                        }
+
+                        bucket_id = (leaf >> L - i) + (1ULL<<i) -1;
+
                         std::string encrypted_dummy;
-                        get_encrypted_dummy(dummy_content, encrypted_dummy);
+                        crypto.re_encrypt_data(dummy_content, encrypted_dummy, bucket_id*(Z+S+1)+blocks_pos[i]+1, B); //+1 to skip metadata block
+
                         XOR_of_two_strings(blocks_encrypted_content[0], encrypted_dummy, blocks_encrypted_content[0]);
                     }
 
-                    decrypt_data(blocks_encrypted_content[0], block_content);
+                    bucket_id = (leaf >> L - level_real_block) + (1ULL<<level_real_block) -1;
+                    crypto.decrypt_data(blocks_encrypted_content[0], block_content, bucket_id*(Z+S+1)+blocks_pos[level_real_block]+1, B); //+1 to skip metadata block
+                
                 }
-                else{
-                    decrypt_data(blocks_encrypted_content[level_real_block], block_content);    
+                else{   
+                    bucket_id = (leaf >> L - level_real_block) + (1ULL<<level_real_block) -1;
+                    crypto.decrypt_data(blocks_encrypted_content[level_real_block], block_content, bucket_id*(Z+S+1)+blocks_pos[level_real_block]+1, B); //+1 to skip metadata block
                 }
 
                 //add the element to the stash
@@ -791,29 +802,34 @@ class Client {
 
 
 
+        void add_real_blocks_to_stash(size_t path_id_reshuffle, std::vector<std::string> & encrypted_blocks_content, std::vector<bool> & real_blocks, std::vector<size_t>& real_blocks_ids, std::vector<size_t> & blocks_pos){
 
-
-        void add_real_blocks_to_stash(std::vector<std::string> & blocks_content, std::vector<bool> & real_blocks, std::vector<size_t>& real_blocks_ids){
-
-            if(blocks_content.size() != real_blocks.size()){
+            if(encrypted_blocks_content.size() != real_blocks.size()){
                 std::cerr<<"ERROR: mismatch real blocks mapping size and retrieved contents"<<std::endl;
                 exit(EXIT_FAILURE);
             }
 
             size_t seen_real_blocks = 0;
 
-            for(size_t i = 0; i<blocks_content.size(); i++){
+            size_t bucket_id;
 
-                std::string plain_content;
-                decrypt_data(blocks_content[i], plain_content);
+            for(uint64_t i=0 ; i<L+1; i++){
+                for(uint64_t j = 0; j<Z; j++){
 
-                if(real_blocks[i]==1){//real block
-                    stash.add_element(real_blocks_ids[seen_real_blocks], plain_content);
-                    seen_real_blocks++;
+                    if(real_blocks[i*Z+j]==1){//real block
+
+                        std::string plain_content;
+
+                        bucket_id = (path_id_reshuffle >> L - i) + (1ULL<<i) -1;
+                        crypto.decrypt_data(encrypted_blocks_content[i*Z+j], plain_content, bucket_id*(Z+S+1)+blocks_pos[i*Z+j]+1, B); //+1 to skip metadata block
+
+                        stash.add_element(real_blocks_ids[seen_real_blocks], plain_content);
+                        seen_real_blocks++;
+                    }
                 }
             }
 
-            blocks_content.clear();
+            encrypted_blocks_content.clear();
             real_blocks.clear();
             real_blocks_ids.clear();
 
@@ -942,7 +958,7 @@ class Client {
                 std::string plain_metadata;
                 bucket_id = (path_id_reshuffle >> L - i) + (1ULL<<i) -1;
 
-                decrypt_metadata_block(encrypted_metadata[i], plain_metadata, bucket_id);
+                decrypt_metadata_block(encrypted_metadata[i], plain_metadata, bucket_id*(Z+S+1));
                 metadata.push_back(plain_metadata);
             }
 
@@ -959,18 +975,39 @@ class Client {
 
             // std::cerr<<"blocks selected "<<std::endl;
 
-            std::vector<std::string> blocks_content;
-            network.start_path_reshuffle(path_id_reshuffle, blocks_pos, blocks_content, B);
-            blocks_pos.clear();
+            std::vector<std::string> encrypted_blocks_content;
+            network.start_path_reshuffle(path_id_reshuffle, blocks_pos, encrypted_blocks_content, B);
+            
+
+
+            // std::vector<std::string> blocks_content;
+            // size_t bucket_id;
+
+            // //DECTRYPT BLOCK: blocks_content
+            // for(uint64_t i=0 ; i<L+1; i++){
+            //     for(uint64_t j = 0; j<Z; j++){
+            //         std::string plain_content;
+            //         bucket_id = (path_id_reshuffle >> L - i) + (1ULL<<i) -1;
+
+            //         crypto.decrypt_data(encrypted_blocks_content[i*Z+j], plain_content, bucket_id, B);
+            //         blocks_content.push_back(plain_content);
+            //     }
+            // }
+
+            // encrypted_blocks_content.clear();
+
 
             // std::cerr<<"path reshuffle started "<<std::endl;
 
-            add_real_blocks_to_stash(blocks_content, real_blocks, real_blocks_ids);
+            add_real_blocks_to_stash(path_id_reshuffle, encrypted_blocks_content, real_blocks, real_blocks_ids, blocks_pos);
+
+            blocks_pos.clear();
 
             // std::cerr<<"added "<<std::endl;
 
             //GENERATE NEW CONTENT FOR ALL THE BUCKETS ALONG THE PATH
             std::vector<std::string> new_contents;
+            //new contents are already encrypted
             generate_new_buckets(path_id_reshuffle, new_contents); //INVOLVE ALSO THE STASH
 
             // std::cerr<<"new bucket "<<std::endl;
@@ -1037,10 +1074,10 @@ class Client {
 
 
             std::vector<size_t> blocks_pos; //will contain the positions of the retrieved real or dummy blocks
-            std::vector<std::string> blocks_content; // will contain the content of the blocks
+            std::vector<std::string> blocks_contents; // will contain the content of the blocks
 
             
-            network.start_bucket_early_reshuffle(path_id, level, blocks_pos, blocks_content, B, Z);
+            network.start_bucket_early_reshuffle(path_id, level, blocks_pos, blocks_contents, B, Z);
 
             size_t seen_real_blocks = 0;
             size_t j = 0;
@@ -1049,9 +1086,12 @@ class Client {
                 if(i == blocks_pos[j]){ //block positions are sorted
 
                     if(checking_bits[blocks_pos[j]] == 1){//real block. add it to the stash
+
+                        uint64_t bucket_id = (path_id >> L - level) + (1ULL<<level) -1;
                         std::string plain_content;
-                        decrypt_data(blocks_content[j], plain_content);
                         
+                        crypto.decrypt_data(blocks_contents[j], plain_content, bucket_id*(Z+S+1)+blocks_pos[j]+1, B); //+1 to skip metadata block
+
                         stash.add_element(ids[seen_real_blocks], plain_content);
                     }
 
@@ -1061,10 +1101,10 @@ class Client {
                 seen_real_blocks += checking_bits[i];
             }
 
+            blocks_contents.clear();
 
             // SELECT BLOCKS FROM STASH
             std::vector<size_t> blocks_ids;
-            std::vector<std::string> blocks_contents;
 
             select_bucket_blocks(path_id, level, blocks_ids, blocks_contents);
 

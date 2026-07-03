@@ -248,19 +248,79 @@ class Encryption {
         }
 
 
+        void re_encrypt_data(std::string & plain_data, std::string & encrypted_data, uint64_t index_node, uint64_t data_len){
+
+            // std::cout<<"RE-ENCRYPTION index node "<<index_node<<std::endl;
+
+            plaintext.resize(data_len);
+            ciphertext.resize(data_len);
+
+            if (plain_data.size() != data_len){
+                std::cout<<"data_len "<<data_len<<" plain_data.size() "<<plain_data.size()<<std::endl;
+                throw std::runtime_error("Non matching lengths during encryption");
+            }
+
+            std::memcpy(plaintext.data(), plain_data.data(), data_len);
+
+            //FILL THE IV
+            std::memcpy(iv.data(), ivs.data() + static_cast<size_t>(index_node)*(IV_RANDOM_SIZE + IV_COUNTER_SIZE), IV_RANDOM_SIZE + IV_COUNTER_SIZE);
+            // checkOpenSSL(RAND_bytes(iv.data(), IV_RANDOM_SIZE), "RAND_bytes failed for IV random part");
+            // static_assert(IV_COUNTER_SIZE == sizeof(uint64_t));
+            // std::memcpy(iv.data() + static_cast<size_t>(IV_RANDOM_SIZE), &encrypt_counter, IV_COUNTER_SIZE);
+
+            checkOpenSSL(EVP_CIPHER_CTX_reset(enc_ctx), "EVP_CIPHER_CTX_reset failed during encryption");
+            checkOpenSSL(EVP_EncryptInit_ex(enc_ctx, EVP_aes_128_gcm(), nullptr, nullptr, nullptr),"EVP_EncryptInit_ex failed");
+
+            checkOpenSSL(EVP_CIPHER_CTX_ctrl(enc_ctx, EVP_CTRL_AEAD_SET_IVLEN, IV_RANDOM_SIZE + IV_COUNTER_SIZE, nullptr),"EVP_CTRL_AEAD_SET_IVLEN failed");
+            checkOpenSSL(EVP_EncryptInit_ex(enc_ctx, nullptr, nullptr, key.data(), iv.data()),"EVP_EncryptInit_ex key/iv failed");
+
+            int out_len_enc1 = 0;
+
+            checkOpenSSL(EVP_EncryptUpdate(enc_ctx, ciphertext.data(), &out_len_enc1, plaintext.data(), data_len),"EVP_EncryptUpdate failed");
+
+            int out_len_enc2 = 0;
+
+            checkOpenSSL(EVP_EncryptFinal_ex(enc_ctx, ciphertext.data() + out_len_enc1, &out_len_enc2), "EVP_EncryptFinal_ex failed");
+
+            if (out_len_enc1 + out_len_enc2 != data_len) {
+                std::cerr << "Unexpected ciphertext length in GCM." << std::endl;
+                exit(EXIT_FAILURE);
+            }
+
+
+            checkOpenSSL(EVP_CIPHER_CTX_ctrl(enc_ctx, EVP_CTRL_AEAD_GET_TAG, TAG_SIZE, tag.data()),"EVP_CTRL_AEAD_GET_TAG failed");
+
+
+            //STORE THE RANDOM VALUE USED IN THE FIRST PART OF THE IV
+            // std::memcpy(ivs.data() + static_cast<size_t>(index_node)*(IV_RANDOM_SIZE + IV_COUNTER_SIZE), iv.data(), IV_RANDOM_SIZE + IV_COUNTER_SIZE);
+            // std::memcpy(tags.data() + static_cast<size_t>(index_node)*TAG_SIZE, tag.data(), TAG_SIZE);
+
+            //convert the ciphertext in string  
+            encrypted_data.assign(reinterpret_cast<char*>(ciphertext.data()),ciphertext.size());
+            // std::string encrypted_result(ciphertext.begin(), ciphertext.end());
+            // encrypted_data = encrypted_result;
+
+            // if(index_node ==2 ){
+            //     std::cout<<"ENCRYPTION index node is 2. IV "<<std::endl;//<<iv.data()
+            //     for(int i=0; i<IV_RANDOM_SIZE + IV_COUNTER_SIZE; i++){
+            //         std::cout<<(unsigned int)iv[i]<<"  ";
+            //     }
+            //     std::cout<<std::endl;
+            //     std::cout<<"index node is 2. tag "<<std::endl;//<<tag.data()
+            //     for(int i=0; i<TAG_SIZE; i++){
+            //         std::cout<<(unsigned int)tag[i]<<"  ";
+            //     }
+            //     std::cout<<std::endl;
+
+            //     std::cout<<"ciphertext size"<<std::endl;
+            //     for(int i=0; i<encrypted_data.size(); i++){
+            //         std::cout<<(int)(unsigned char)encrypted_data[i]<<"  ";
+            //     }
+            //     std::cout<<"\n"<<std::endl;
+            // }
+
+            // ++encrypt_counter;
+        }
+
 };
 
-
-// //LOGIC MUST BE IMPLEMENTED!!!
-void encrypt_data(std::string & plain_data, std::string & encrypted_data){
-    encrypted_data = plain_data;
-}
-//LOGIC MUST BE IMPLEMENTED!!!
-void decrypt_data(std::string & encrypted_data, std::string & plain_data){
-    plain_data = encrypted_data;
-}
-
-//LOGIC MUST BE IMPLEMENTED!!!
-void get_encrypted_dummy(std::string & dummy_content, std::string & encrypted_dummy){
-    encrypted_dummy = dummy_content;
-}
