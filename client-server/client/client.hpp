@@ -1284,7 +1284,7 @@ class Client {
         }
 
 
-        void select_tree(std::string filename_storage, std::string filename_pos_map, std::string filename_stash, std::string num_queries_file){
+        void select_tree(std::string& filename_storage, std::string& filename_pos_map, std::string& filename_stash, std::string& num_queries_file, std::string& encryption_file){
             
             network.load_tree(L, B, Z, S, log_n, seed_bits, filename_storage);
 
@@ -1292,18 +1292,21 @@ class Client {
             stash.load_stash(filename_stash, B);
             load_num_queries(num_queries_file);
 
+            crypto.load_state(encryption_file);
+
             // print_tree_state();
         }
 
 
 
-        void close_connection(std::string filename_pos_map, std::string filename_stash, std::string num_queries_file){
+        void close_connection(std::string& filename_pos_map, std::string&  filename_stash, std::string&  num_queries_file, std::string& encryption_file){
             // print_tree_state();
             // stash.print_stash_state();
 
             store_updated_position_map(filename_pos_map);
             stash.store_stash(filename_stash);
             store_num_performed_queries(num_queries_file);
+            crypto.store_state(encryption_file);
 
             network.close_connection();
         }

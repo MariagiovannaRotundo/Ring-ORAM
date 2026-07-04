@@ -322,5 +322,49 @@ class Encryption {
             // ++encrypt_counter;
         }
 
+
+        void store_state(std::string & filename){            
+
+            std::ofstream out(filename, std::ios::binary);
+
+            if (!out.is_open()){
+                std::cerr << "ERROR: Unable to open the state file." << std::endl;
+                exit(0);
+            }
+
+            out.write(reinterpret_cast<char*>(&encrypt_counter), 64);
+            out.write(reinterpret_cast<const char*>(ivs.data()), ivs.size());
+            out.write(reinterpret_cast<const char*>(tags.data()), tags.size());
+
+            if (!out){
+                std::cerr << "ERROR: Failed to write the state file." << std::endl;
+                exit(EXIT_FAILURE);
+            }
+
+            out.close();
+        }
+
+
+        void load_state(std::string& filename){
+
+            std::ifstream in(filename, std::ios::binary);
+
+            if (!in.is_open()){
+                std::cerr << "ERROR: Unable to open the state file." << std::endl;
+                exit(0);
+            }
+
+            in.read(reinterpret_cast<char*>(&encrypt_counter), 64);
+            in.read(reinterpret_cast<char*>(ivs.data()), ivs.size());
+            in.read(reinterpret_cast<char*>(tags.data()), tags.size());
+
+            if (!in){
+                std::cerr << "ERROR: Failed to read the state file or the file is corrupted." << std::endl;
+                exit(EXIT_FAILURE);
+            }
+
+            in.close();
+        }
+
 };
 
