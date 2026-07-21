@@ -1404,7 +1404,7 @@ class Client {
             
 
             //FOR DEBUG
-            std::cout<<"block id : "<<block_id<<" block_content "<<block_content<<" old mapping "<<leaf<<" new mapping "<<position_map[block_id]<<std::endl;
+            // std::cout<<"block id : "<<block_id<<" block_content "<<block_content<<" old mapping "<<leaf<<" new mapping "<<position_map[block_id]<<std::endl;
 
             //PATH RESHUFFLE
             size_t path_id_reshuffle = (1ULL<<L);
@@ -1417,7 +1417,7 @@ class Client {
 
                 // print_tree_state();
 
-                std::cout<<"reshuffle path "<<path_id_reshuffle<<std::endl;
+                // std::cout<<"reshuffle path "<<path_id_reshuffle<<std::endl;
             }
 
             // //EARLY RESHUFFLE
@@ -1432,7 +1432,7 @@ class Client {
 
                         if(reshuffled_bucket_id != bucket_id){ // if the bucket was not reshuffled during a path reshuffle
                 
-                            std::cout<<"\nearly reshuffle path "<<leaf<<" level "<<i<<std::endl;
+                            // std::cout<<"\nearly reshuffle path "<<leaf<<" level "<<i<<std::endl;
 
                             early_reshuffle(leaf, i, block_ids[i], checking_bits[i]);
                             // stash.print_stash_state();
@@ -1441,7 +1441,7 @@ class Client {
                     }
                     else{
                         //RESHUFFLE
-                        std::cout<<"\nearly reshuffle path "<<leaf<<" level "<<i<<std::endl;
+                        // std::cout<<"\nearly reshuffle path "<<leaf<<" level "<<i<<std::endl;
 
                         early_reshuffle(leaf, i, block_ids[i], checking_bits[i]);
                         // stash.print_stash_state();
