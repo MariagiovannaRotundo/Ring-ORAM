@@ -158,6 +158,12 @@ class Client {
             size_t i = 0;
 
             while (std::getline(inputFile, line)) {
+
+                if(i >= N){
+                    std::cout<<"ERROR: Position-map file contains more than N entries"<<std::endl;
+                    exit(0);
+                }
+
                 sscanf(line.c_str(), "%zu", &value);
                 position_map[i] = value;
                 i++;
@@ -618,6 +624,7 @@ class Client {
 
             if(encrypted_metadata.size()!=L+1){
                 std::cerr<<"ERROR: number of read metadata blocks != L+1"<<std::endl;
+                exit(EXIT_FAILURE);
             }
 
 
@@ -944,6 +951,7 @@ class Client {
 
             if(encrypted_metadata.size()!=L+1){
                 std::cerr<<"ERROR: number of read metadata blocks != L+1"<<std::endl;
+                exit(EXIT_FAILURE);
             }
 
             std::vector<std::string> metadata;
@@ -1052,11 +1060,16 @@ class Client {
             
             network.start_bucket_early_reshuffle(path_id, level, blocks_pos, blocks_contents, B, Z);
 
+            if(blocks_pos.size() != blocks_contents.size()){
+                std::cerr<<"ERROR: block position and concents have different sizes"<<std::endl;
+                exit(EXIT_FAILURE);
+            }
+
             size_t seen_real_blocks = 0;
             size_t j = 0;
-            for(size_t i=0; i<checking_bits.size(); i++){
+            for(size_t i=0; i<checking_bits.size() && j<blocks_pos.size(); i++){
 
-                if(i == blocks_pos[j]){ //block positions are sorted
+                if(i == blocks_pos[j]){ //because block positions are sorted
 
                     if(checking_bits[blocks_pos[j]] == 1){//real block. add it to the stash
 
@@ -1068,7 +1081,7 @@ class Client {
                         stash.add_element(ids[seen_real_blocks], plain_content);
                     }
 
-                    j++;
+                    ++j;
                 }
 
                 seen_real_blocks += checking_bits[i];

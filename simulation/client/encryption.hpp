@@ -332,7 +332,8 @@ class Encryption {
                 exit(0);
             }
 
-            out.write(reinterpret_cast<char*>(&encrypt_counter), 64);
+            out.write(reinterpret_cast<char*>(&encrypt_counter), 8);
+            out.write(reinterpret_cast<const char*>(key.data()), KEY_SIZE);
             out.write(reinterpret_cast<const char*>(ivs.data()), ivs.size());
             out.write(reinterpret_cast<const char*>(tags.data()), tags.size());
 
@@ -354,7 +355,8 @@ class Encryption {
                 exit(0);
             }
 
-            in.read(reinterpret_cast<char*>(&encrypt_counter), 64);
+            in.read(reinterpret_cast<char*>(&encrypt_counter), 8);
+            in.read(reinterpret_cast<char*>(key.data()), KEY_SIZE);
             in.read(reinterpret_cast<char*>(ivs.data()), ivs.size());
             in.read(reinterpret_cast<char*>(tags.data()), tags.size());
 
