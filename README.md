@@ -81,8 +81,8 @@ Then, compile the code for the tests with
 then, for the client-server implementation, launch as described below the exacutables in *client-server/test*
 
 1. ```./main_server 5000```
-2. ```./main_client 17 7 4 128 15```
+2. ```./main_client 17 7 4 128 15 text_blocks.txt```
 
 while for the simulation implementation, launch as described below the exacutables in *simulation/test*
 
-- ```./main_client 17 7 4 128 15```
+- ```./main_client 17 7 4 128 15 text_blocks.txt```
