@@ -4,6 +4,7 @@
 #include <fstream>
 #include <cstddef>
 #include <cstdio>
+#include <sys/stat.h>
 #include <boost/math/distributions/poisson.hpp>
 #include <sdsl/bit_vectors.hpp>
 #include <sdsl/vectors.hpp>
@@ -14,8 +15,8 @@ class File_manager{
 
     private:
 
-        int fd_buckets;
-        int fd_blocks;
+        int fd_buckets = -1;
+        int fd_blocks = -1;
 
         std::string filename_blocks;
 
@@ -68,6 +69,7 @@ class File_manager{
 
 
         void read_from_file(int fd, std::string & buffer, size_t data_length, size_t data_offset){
+
 
             buffer.resize(data_length); 
 
@@ -165,11 +167,15 @@ class File_manager{
                     size_t counter=0;
                     for(size_t j=0; j<sizeof(size_t); j++){
                         counter<<=8;
-                        counter |= counter_blocks_per_node[j];
+                        counter |= (unsigned char) counter_blocks_per_node[j];
                     } 
 
                     if(counter == Z){
-                        node_id = std::floor((node_id-1)/2);
+                        if (node_id == 0) {
+                            node_id = -1;
+                        } else {
+                            node_id = (node_id - 1) / 2;
+                        }
                     }
                     else{
 
@@ -227,7 +233,7 @@ class File_manager{
 
                 for(size_t j = 0; j<sizeof(size_t); j++){
                     block_id <<=8; //shift of 8 bits
-                    block_id|= bucket_info[j+(i+1)*sizeof(size_t)];
+                    block_id|= (unsigned char) bucket_info[j+(i+1)*sizeof(size_t)];
                 }
                 
                 blocks_ids.push_back(block_id);
@@ -261,6 +267,11 @@ class File_manager{
 
             void prepare_block_reading(std::string file_with_blocks){
                 this->fd_blocks = open_file(file_with_blocks);
+
+                if (fd_blocks == -1) {
+                    throw std::runtime_error(std::string("Cannot open blocks file: ") + std::strerror(errno));
+                }
+
             }
 
 

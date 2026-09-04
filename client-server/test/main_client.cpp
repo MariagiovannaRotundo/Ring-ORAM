@@ -4,8 +4,8 @@ int main(int argc, char* argv[]) {
 
 
 
-    if(argc !=6){
-        std::cout<<"main N B Z seed_bits stash_capacity"<<std::endl;
+    if(argc !=7){
+        std::cout<<"main N B Z seed_bits stash_capacity blocks_file"<<std::endl;
         return 0;
     }
 
@@ -17,10 +17,10 @@ int main(int argc, char* argv[]) {
     size_t seed_bits = atoi(argv[4]);
     size_t stash_capacity = atoi(argv[5]);
 
+    std::string blocks_file(argv[6]);
 
     //INITIALIZATION PARAMETERS
     std::string ring_oram_filename = "text.txt"; //name of the file where the server will store the ring oram tree
-    std::string blocks_file = "text_blocks.txt"; // name of the file from which the client will read the blocks
     std::string position_map_file = "text_ps.txt"; //name of the file that will store the position map associated to the ring oram tree
     std::string stash_file = "text_stash.txt"; //name of the file that will contain the stash
     std::string counting_queries_files = "text_num_queries.txt"; //store the number of queries performed to keep track of when a path reshuffle must be performed
@@ -38,7 +38,7 @@ int main(int argc, char* argv[]) {
     client_1.get_client_state();
 
     client_1.connect_to_server(5000, IP); //after the connection a tree must be created, or loaded
-    client_1.create_and_fill_tree("text.txt", "text_blocks.txt", "text_ps.txt", "text_stash.txt");
+    client_1.create_and_fill_tree("text.txt", blocks_file, "text_ps.txt", "text_stash.txt");
     client_1.close_connection(position_map_file, stash_file, counting_queries_files, encryption_file);
 
 
