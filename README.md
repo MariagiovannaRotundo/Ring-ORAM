@@ -44,7 +44,7 @@ Funtions:
 
 1. Import the code in *client-server/client/client.hpp*
 2. Create an instance of the object ```Client v_client(B, N, Z, seed's_bits);```
-3. Set the capacity of the stash with ```v_client.change_stash_capacity(stash_capacity);```
+3. Set the capacity of the stash with ```v_client.set_stash_capacity(stash_capacity);```
 4. Connect to the server with ```v_client.connect_to_server(PORT, IP);```
 5. Create the Ring ORAM tree and store in it the real blocks with ```v_client.create_and_fill_tree(Ring_ORAM_tree_filename, real_block_filename, position_map_filename, stash_filename);```
 6. Perform the queries with ```v_client.query(block_id, string_where_store_the_block_content, true/false);```. Here set the flag to true is you want to use the XOR technique in the blocks retrieval from the server, false otherwise

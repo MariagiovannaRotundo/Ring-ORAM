@@ -1325,7 +1325,7 @@ class Client {
         }
 
 
-        void change_stash_capacity(size_t capacity){
+        void set_stash_capacity(size_t capacity){
             stash.set_stash_capacity(capacity);
         }
 

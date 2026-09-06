@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
     //***************************** TEST 1 ************************/
 
     Client client_1(B, N, Z, seed_bits);
-    client_1.change_stash_capacity(stash_capacity);
+    client_1.set_stash_capacity(stash_capacity);
     client_1.get_client_state();
 
     client_1.create_and_fill_tree("text.txt", blocks_file, "text_ps.txt", "text_stash.txt");
@@ -66,7 +66,7 @@ int main(int argc, char* argv[]) {
     //***************************** TEST 2 ************************/
 
     Client client_2(B, N, Z, seed_bits);
-    client_2.change_stash_capacity(stash_capacity);
+    client_2.set_stash_capacity(stash_capacity);
     client_2.get_client_state();
     client_2.select_tree(ring_oram_filename, position_map_file, stash_file, counting_queries_files, encryption_file);
     
