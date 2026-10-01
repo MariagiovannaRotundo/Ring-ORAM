@@ -2,6 +2,8 @@
 #include <cstring>
 #include <unistd.h>
 #include <arpa/inet.h>
+#include <netinet/tcp.h>
+#include <cerrno>
 
 
 
@@ -81,6 +83,14 @@ class Network_interface {
                 return -1;
             }
 
+            // Disable algorithm of Nagle.
+            int flag = 1;
+            if (setsockopt( sock, IPPROTO_TCP, TCP_NODELAY, &flag, sizeof(flag)) < 0) {
+                std::cerr << "Cannot enable TCP_NODELAY: " << std::strerror(errno) << '\n';
+                close(sock);
+                return -1;
+            }
+
             return 0;
         }
 
@@ -129,7 +139,6 @@ class Network_interface {
 
             return 0;
         }
-
 
         int load_tree(uint64_t L, uint64_t B, uint64_t Z, uint64_t S, uint64_t log_n, uint64_t seed_bits, std::string & filename_storage){
 

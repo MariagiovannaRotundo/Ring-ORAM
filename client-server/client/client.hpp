@@ -57,6 +57,15 @@ class Client {
 
         size_t num_queries;
 
+        //used to keep the information of a query with update started but not finished yet
+        bool block_update = false;
+        size_t block_update_leaf; //must be called here because the access change the position map mapping
+        size_t block_update_id;
+        std::vector<size_t> block_update_counters;
+        std::vector<std::vector<size_t>>  block_update_block_ids;
+        std::vector<sdsl::bit_vector> block_update_checking_bits;
+
+
         std::mt19937 g;
         std::string dummy_content;
         std::vector<size_t> random_permutation;
@@ -1379,6 +1388,11 @@ class Client {
 
         void query(size_t block_id, std::string & block_content, bool xor_blocks){
 
+            if(block_update){
+                std::cerr<<"error: a query cannot be performed before finishing the previous one "<<std::endl;
+                return;
+            }
+
             if(block_id >= N){
                 std::cerr<<"invalid block id passed to access operation "<<std::endl;
                 return;
@@ -1441,6 +1455,88 @@ class Client {
         }
 
 
+        void start_query_with_update(size_t block_id, std::string & block_content, bool xor_blocks){
+
+          
+            if(block_update){
+                std::cerr<<"error: a query cannot be performed before finishing the previous one "<<std::endl;
+                return;
+            }
+
+            if(block_id >= N){
+                std::cerr<<"invalid block id passed to access operation "<<std::endl;
+                return;
+            }
+
+            block_update_id = block_id;
+
+            block_update_leaf = position_map[block_id]; //must be called here because the access change the position map mapping
+            access(block_id, block_content, xor_blocks, block_update_counters, block_update_block_ids, block_update_checking_bits);
+        
+
+            block_update = true;
+
+            //FOR DEBUG
+            // std::cout<<"block id : "<<block_id<<" block_content "<<block_content<<" old mapping "<<leaf<<" new mapping "<<position_map[block_id]<<std::endl;
+        
+        }
+
+
+
+        void end_query_with_update(std::string & new_block_content){
+
+            if(!block_update){
+                std::cerr<<"error: first part of the query not performed "<<std::endl;
+                return;
+            }
+
+            //update block with id block_update_id in the stash
+            stash.update_block_content(block_update_id, new_block_content);
+
+            //FOR DEBUG
+            // std::cout<<"block id : "<<block_id<<" block_content "<<block_content<<" old mapping "<<leaf<<" new mapping "<<position_map[block_id]<<std::endl;
+
+            //PATH RESHUFFLE
+            size_t path_id_reshuffle = (1ULL<<L);
+
+            num_queries++;
+            if(num_queries % A == 0){ //we should perform a path reshuffle
+
+                path_id_reshuffle = reverse_path_bits(num_queries/A -1);
+                path_reshuffle(path_id_reshuffle);
+
+                // print_tree_state();
+
+                // std::cout<<"reshuffle path "<<path_id_reshuffle<<std::endl;
+            }
+
+            // //EARLY RESHUFFLE
+            for(size_t i=0; i<block_update_counters.size(); i++){
+
+                if(block_update_counters[i]==S-1){ //minus oe because we consider the old not updated counters
+                    // std::cout<<"earlly reshuffle path "<<path_id_reshuffle<<std::endl;
+                    if(path_id_reshuffle < (1ULL<<L)){ //PATH RESHUFFLE HAPPENED
+
+                        size_t bucket_id = (block_update_leaf >> L - i) + (1ULL<<i) -1;
+                        size_t reshuffled_bucket_id = (path_id_reshuffle >> L - i) + (1ULL<<i) -1;
+
+                        if(reshuffled_bucket_id != bucket_id){ // if the bucket was not reshuffled during a path reshuffle
+                            early_reshuffle(block_update_leaf, i, block_update_block_ids[i], block_update_checking_bits[i]);
+                        }
+                    }
+                    else{
+                        early_reshuffle(block_update_leaf, i, block_update_block_ids[i], block_update_checking_bits[i]);
+                    }
+
+                }
+            }
+            block_update = false;
+
+            block_update_counters.clear();
+            block_update_block_ids.clear();
+            block_update_checking_bits.clear();
+
+        }
 
         
 

@@ -2,7 +2,8 @@
 #include <cstring>
 #include <unistd.h>
 #include <arpa/inet.h>
-
+#include <cerrno>
+#include <netinet/tcp.h>
 
 #include "RingORAMTree.hpp"
 
@@ -102,6 +103,15 @@ int main(int argc, char* argv[]) {
             perror("accept");
             exit(EXIT_FAILURE);
         }
+
+
+        int flag = 1;
+        if (setsockopt(new_socket,IPPROTO_TCP,TCP_NODELAY,&flag,sizeof(flag)) < 0) {
+            std::cerr << "Cannot enable TCP_NODELAY: "<< std::strerror(errno) << '\n';
+            close(new_socket);
+            return -1;
+        }
+
 
         bool disconnect = false;
 

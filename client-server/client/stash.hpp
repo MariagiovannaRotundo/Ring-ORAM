@@ -121,7 +121,28 @@ class Stash {
                 print_stash_state();
                 exit(EXIT_FAILURE);
             }
+        }
 
+        void update_block_content(size_t block_id, std::string & block_content){
+
+            size_t i;
+            bool found = false;
+            for(i=0; i<stash.size(); i++){
+
+                found = stash[i].first == block_id;
+
+                if(found){
+                    stash[i].second = block_content;
+                    break;
+                }
+            }
+
+            //TO REMOVE IF WE WANT TO SEARCH IN THE STASH BEFORE LOOKING AT THE SERVER
+            if(!found){
+                std::cerr<<"ERROR: ELEMENT NOT FOUND IN THE STASH"<<std::endl;
+                print_stash_state();
+                exit(EXIT_FAILURE);
+            }
 
         }
 
