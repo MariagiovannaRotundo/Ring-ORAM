@@ -63,6 +63,8 @@ and then:
 
 6. ```v_client.end_query_with_update(new_block_content);```
 
+Note that when a query with writing is started using the first method of these last two, it must be concluded calling the second method. However, for second method can be called on any content of size B, included the one just retrieved.
+
 #### Simulation implementation
 
 Download of the code with ```git clone https://github.com/MariagiovannaRotundo/Ring-ORAM``` and write the main for the client using the same methods described above for the client-server implementation. 

@@ -52,6 +52,7 @@ int main(int argc, char* argv[]) {
     client_1.connect_to_server(5000, IP); //after the connection a tree must be created, or loaded
     client_1.select_tree(ring_oram_filename, position_map_file, stash_file, counting_queries_files, encryption_file);
 
+    //READ QUERIES
     t0 = std::chrono::high_resolution_clock::now();
     for(int j=0; j<5; j++){
         for(int i=0; i<N; i++){
@@ -64,6 +65,22 @@ int main(int argc, char* argv[]) {
     std::cout<<"time to perform "<<N*5<<"queries WITHOUT XOR TRICK "<<ns<<"seconds "<<std::endl;
     std::cout<<"amortized time per query "<<(float) ns/(N*5)<<" seconds"<<std::endl;
 
+
+    //WRITE QUERIES
+    t0 = std::chrono::high_resolution_clock::now();
+    for(int i=0; i<N; i++){
+        client_1.start_query_with_update(i, block_content, true);
+        block_content[B-1] = 'z';
+        client_1.end_query_with_update(block_content);
+    }
+    t1 = std::chrono::high_resolution_clock::now();
+    ns = std::chrono::duration_cast<std::chrono::seconds>(t1 - t0).count();
+
+    std::cout<<"time to perform "<<N<<"queries WITHOUT XOR TRICK "<<ns<<"seconds "<<std::endl;
+    std::cout<<"amortized time per query "<<(float) ns/N<<" seconds"<<std::endl;
+
+
+    //READ QUERIES
     t0 = std::chrono::high_resolution_clock::now();
     for(int j=0; j<5; j++){
         for(int i=0; i<N; i++){
