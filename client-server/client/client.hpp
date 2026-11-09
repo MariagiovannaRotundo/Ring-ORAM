@@ -706,9 +706,11 @@ class Client {
                 //add the element to the stash
                 stash.add_element(block_id, block_content);
 
-                //remap the element to another leaf
-                position_map[block_id] = get_new_mapping(); 
+                
             }
+
+            //remap the element to another leaf
+            position_map[block_id] = get_new_mapping(); 
             
 
         }

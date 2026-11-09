@@ -9,4 +9,3 @@ fi
 cmake .
 make 
 ./server $1
-
