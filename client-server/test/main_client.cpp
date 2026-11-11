@@ -100,7 +100,7 @@ int main(int argc, char* argv[]) {
     //***************************** TEST 2 ************************/
 
     Client client_2(B, N, Z, seed_bits);
-    client_2.set_client_buffer_capacity(stash_capacity);
+    client_2.set_stash_capacity(stash_capacity);
     client_2.print_info();
     client_2.connect(5000, IP); 
     client_2.open(ring_oram_filename, position_map_file, stash_file, counting_queries_files, encryption_file);

@@ -1388,7 +1388,7 @@ class Client {
 
         
 
-        void query(size_t block_id, std::string & block_content, bool xor_blocks){
+        void read(size_t block_id, std::string & block_content, bool xor_blocks){
 
             if(block_update){
                 std::cerr<<"error: a query cannot be performed before finishing the previous one "<<std::endl;
@@ -1485,7 +1485,7 @@ class Client {
 
 
 
-        void end_query_with_update(std::string & new_block_content){
+        void write_updated(std::string & new_block_content){
 
             if(!block_update){
                 std::cerr<<"error: first part of the query not performed "<<std::endl;
