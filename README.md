@@ -45,23 +45,23 @@ Funtions:
 1. Import the code in *client-server/client/client.hpp*
 2. Create an instance of the object ```Client v_client(B, N, Z, seed's_bits);```
 3. Set the capacity of the stash with ```v_client.set_stash_capacity(stash_capacity);```
-4. Connect to the server with ```v_client.connect_to_server(PORT, IP);```
-5. Create the Ring ORAM tree and store in it the real blocks with ```v_client.create_and_fill_tree(Ring_ORAM_tree_filename, real_block_filename, position_map_filename, stash_filename);```
-6. Perform the read queries with ```v_client.query(block_id, string_where_store_the_block_content, true/false);```. Here set the flag to true is you want to use the XOR technique in the blocks retrieval from the server, false otherwise
-7. Close the connection with the server with ```v_client.close_connection(position_map_filename, stash_filename, counting_queries_filename, encryption_filename);```
+4. Connect to the server with ```v_client.connect(PORT, IP);```
+5. Create the Ring ORAM tree and store in it the real blocks with ```v_client.create(Ring_ORAM_tree_filename, real_block_filename, position_map_filename, stash_filename);```
+6. Perform the read queries with ```v_client.read(block_id, string_where_store_the_block_content, true/false);```. Here set the flag to true is you want to use the XOR technique in the blocks retrieval from the server, false otherwise
+7. Close the connection with the server with ```v_client.close(position_map_filename, stash_filename, counting_queries_filename, encryption_filename);```
 
 
 In case of reconnection to the server and loading of a Ring ORAM tree already created before the steps to follows are the same except for the number **5** that must be replaced as follow:
 
-5. Load the tree and all the needed information with ```v_client.select_tree(Ring_ORAM_tree_filename, position_map_filename, stash_filename, counting_queries_filename, encryption_filename);```
+5. Load the tree and all the needed information with ```v_client.open(Ring_ORAM_tree_filename, position_map_filename, stash_filename, counting_queries_filename, encryption_filename);```
 
 To perform a write query, replace step 6 with the following two function calls, executed in this order. So, first we call:
 
-6. ```v_client.start_query_with_update(block_id, string_where_store_the_block_content, true/false);``` where set the flag to true is you want to use the XOR technique in the blocks retrieval from the server, false otherwise
+6. ```v_client.read_for_update(block_id, string_where_store_the_block_content, true/false);``` where set the flag to true is you want to use the XOR technique in the blocks retrieval from the server, false otherwise
 
 and then:
 
-6. ```v_client.end_query_with_update(new_block_content);```
+6. ```v_client.write_updated(new_block_content);```
 
 Note that when a query with writing is started using the first method of these last two, it must be concluded calling the second method. However, for second method can be called on any content of size B, included the one just retrieved.
 

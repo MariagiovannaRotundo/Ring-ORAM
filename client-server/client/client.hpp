@@ -1271,7 +1271,7 @@ class Client {
 
 
         //just for debug
-        void get_client_state(){
+        void print_info(){
 
             std::cout<<"B "<<B<<std::endl;
             std::cout<<"N "<<N<<std::endl;
@@ -1298,7 +1298,7 @@ class Client {
 
 
 
-        void connect_to_server(int port, std::string & ip){
+        void connect(int port, std::string & ip){
             int res = network.connect_to(port, ip);
             if(res < 0){
                 std::cout<<"connection to the server failed "<<std::endl;
@@ -1308,7 +1308,7 @@ class Client {
         }
 
 
-        void select_tree(std::string& filename_storage, std::string& filename_pos_map, std::string& filename_stash, std::string& num_queries_file, std::string& encryption_file){
+        void open(std::string& filename_storage, std::string& filename_pos_map, std::string& filename_stash, std::string& num_queries_file, std::string& encryption_file){
             
             network.load_tree(L, B, Z, S, log_n, seed_bits, filename_storage);
 
@@ -1323,7 +1323,7 @@ class Client {
 
 
 
-        void close_connection(std::string& filename_pos_map, std::string&  filename_stash, std::string&  num_queries_file, std::string& encryption_file){
+        void close(std::string& filename_pos_map, std::string&  filename_stash, std::string&  num_queries_file, std::string& encryption_file){
             // print_tree_state();
             // stash.print_stash_state();
 
@@ -1344,7 +1344,7 @@ class Client {
 
 
         //we assume blocks are ready and stored in a file on the storage. we also assume that the number of blocks is know being equal to the number of row of the file
-        void create_and_fill_tree(std::string storage_filename, std::string blocks_filename, std::string position_map_filename, std::string stash_filename){
+        void create(std::string storage_filename, std::string blocks_filename, std::string position_map_filename, std::string stash_filename){
 
             std::vector<size_t> stash_block_ids;
             File_manager storage_builder; 
@@ -1457,7 +1457,7 @@ class Client {
         }
 
 
-        void start_query_with_update(size_t block_id, std::string & block_content, bool xor_blocks){
+        void read_for_update(size_t block_id, std::string & block_content, bool xor_blocks){
 
           
             if(block_update){

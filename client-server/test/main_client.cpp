@@ -35,28 +35,28 @@ int main(int argc, char* argv[]) {
 
     Client client_1(B, N, Z, seed_bits);
     client_1.set_stash_capacity(stash_capacity);
-    client_1.get_client_state();
+    client_1.print_info();
 
-    client_1.connect_to_server(5000, IP); //after the connection a tree must be created, or loaded
+    client_1.connect(5000, IP); //after the connection a tree must be created, or loaded
 
 
     auto t0 = std::chrono::high_resolution_clock::now();
-    client_1.create_and_fill_tree("text.txt", blocks_file, "text_ps.txt", "text_stash.txt");
+    client_1.create("text.txt", blocks_file, "text_ps.txt", "text_stash.txt");
     auto t1 = std::chrono::high_resolution_clock::now();
     auto ns = std::chrono::duration_cast<std::chrono::seconds>(t1 - t0).count();
     std::cout<<"time to create and fill the tree "<<ns<<" seconds"<<std::endl;
 
-    client_1.close_connection(position_map_file, stash_file, counting_queries_files, encryption_file);
+    client_1.close(position_map_file, stash_file, counting_queries_files, encryption_file);
 
 
-    client_1.connect_to_server(5000, IP); //after the connection a tree must be created, or loaded
-    client_1.select_tree(ring_oram_filename, position_map_file, stash_file, counting_queries_files, encryption_file);
+    client_1.connect(5000, IP); //after the connection a tree must be created, or loaded
+    client_1.open(ring_oram_filename, position_map_file, stash_file, counting_queries_files, encryption_file);
 
     //READ QUERIES
     t0 = std::chrono::high_resolution_clock::now();
     for(int j=0; j<5; j++){
         for(int i=0; i<N; i++){
-            client_1.query(i, block_content, false);
+            client_1.read(i, block_content, false);
         }
     }
     t1 = std::chrono::high_resolution_clock::now();
@@ -69,9 +69,9 @@ int main(int argc, char* argv[]) {
     //WRITE QUERIES
     t0 = std::chrono::high_resolution_clock::now();
     for(int i=0; i<N; i++){
-        client_1.start_query_with_update(i, block_content, true);
+        client_1.read_for_update(i, block_content, true);
         block_content[B-1] = 'z';
-        client_1.end_query_with_update(block_content);
+        client_1.write_updated(block_content);
     }
     t1 = std::chrono::high_resolution_clock::now();
     ns = std::chrono::duration_cast<std::chrono::seconds>(t1 - t0).count();
@@ -84,7 +84,7 @@ int main(int argc, char* argv[]) {
     t0 = std::chrono::high_resolution_clock::now();
     for(int j=0; j<5; j++){
         for(int i=0; i<N; i++){
-            client_1.query(i, block_content, true);
+            client_1.read(i, block_content, true);
         }
     }
     t1 = std::chrono::high_resolution_clock::now();
@@ -93,25 +93,25 @@ int main(int argc, char* argv[]) {
     std::cout<<"time to perform "<<N*5<<"queries WITH XOR TRICK "<<ns<<"seconds "<<std::endl;
     std::cout<<"amortized time per query "<<(float) ns/(N*5)<<" seconds"<<std::endl;
 
-    client_1.close_connection(position_map_file, stash_file, counting_queries_files, encryption_file);
+    client_1.close(position_map_file, stash_file, counting_queries_files, encryption_file);
 
 
     
     //***************************** TEST 2 ************************/
 
     Client client_2(B, N, Z, seed_bits);
-    client_2.set_stash_capacity(stash_capacity);
-    client_2.get_client_state();
-    client_2.connect_to_server(5000, IP); 
-    client_2.select_tree(ring_oram_filename, position_map_file, stash_file, counting_queries_files, encryption_file);
+    client_2.set_client_buffer_capacity(stash_capacity);
+    client_2.print_info();
+    client_2.connect(5000, IP); 
+    client_2.open(ring_oram_filename, position_map_file, stash_file, counting_queries_files, encryption_file);
     
     for(int j=0; j<5; j++){
         for(int i=N-1; i>=0; i--){
-            client_2.query(i, block_content, true);
+            client_2.read(i, block_content, true);
         }
     }
 
-    client_2.close_connection(position_map_file, stash_file, counting_queries_files, encryption_file);
+    client_2.close(position_map_file, stash_file, counting_queries_files, encryption_file);
 
 
 
