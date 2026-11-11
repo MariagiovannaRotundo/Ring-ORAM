@@ -16,9 +16,14 @@ This repo provides two Ring ORAM implementations: one with real client-server co
 
 #### Client-server implementation
 
-After the download of the code with ```git clone https://github.com/MariagiovannaRotundo/Ring-ORAM```, move in the cloned directory and create the executable for the server with ```cmake .``` and ```make```.
+After the download of the code with ```git clone https://github.com/MariagiovannaRotundo/Ring-ORAM``` and move in the cloned directory.
 
-Start the server instance with ```./server PORT```, where *PORT* is the port the server will listening on to accept connections.
+Then, create the executable for the server and start the server instance with
+
+1. ```chmod +x start.sh```
+2. ```./start.sh PORT```,
+ 
+where *PORT* is the port the server will listening on to accept connections.
 
 
 Then, create the main for the client with the below functions. The repo does not provide a main for the client (only an example!) that can be easily implemented by using the methods described below. Before to start the description of how to use this repo, we point out that the client needs the following information:
