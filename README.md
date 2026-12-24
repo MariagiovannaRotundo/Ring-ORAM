@@ -1,100 +1,209 @@
 # Ring-ORAM
 
-This repo provides two Ring ORAM implementations: one with real client-server communications (two processes that exchange information), and one that simulate Ring ORAM executing all its logic with the same process (no client-server communication).
+Ring ORAM is a protocol for outsourcing encrypted data while hiding logical access patterns from the server. Data are stored on the server encrypted and structured as a perfect binary tree together with some encrypted dummy content. 
+We provide a C++ client-server implementation that simplifies the development of algorithms and data structures relying on this protocol.
+
+The library provides a high-level interface that manages Ring ORAM initialization, reads and updates, encryption, eviction, and reshuffling. Persistent client state enables sessions to resume without rebuilding the Ring ORAM instance, while optional XOR-based retrieval reduces the amount of data downloaded from the server during block retrieval.
 
 ## Dependencies
 
-1. Cmake >= 3.10
-2. Compiler supporting C++20
-3. SDSL (https://github.com/simongog/sdsl-lite)
-4. OpenSSL (https://www.openssl.org/)
-5. Boost >= 1.42
+- CMake 3.10 or later
+- A compiler supporting C++20
+- [SDSL](https://github.com/simongog/sdsl-lite)
+- [OpenSSL](https://www.openssl.org/)
+- Boost 1.42 or later
 
-## How to use the library
-
-
-
-#### Client-server implementation
-
-After the download of the code with ```git clone https://github.com/MariagiovannaRotundo/Ring-ORAM``` and move in the cloned directory.
-
-Then, create the executable for the server and start the server instance with
-
-1. ```chmod +x start.sh```
-2. ```./start.sh PORT```,
- 
-where *PORT* is the port the server will listening on to accept connections.
+Install the required libraries and their development headers before building the software. They must be available to the compiler and linker.
 
 
-Then, create the main for the client with the below functions. The repo does not provide a main for the client (only an example!) that can be easily implemented by using the methods described below. Before to start the description of how to use this repo, we point out that the client needs the following information:
+## Download and start the server (Ubuntu/Linux)
 
-1. **N** (size_t): the number of real blocks that must be stored on the server 
-2. **B** (size_t): the size of the blocks expressed in bytes
-3. **Z** (size_t): the number of real blocks we want to store per each bucket/node of the Ring ORAM tree
-4. **Seed's bits** (size_t): how many bits we want to use for the seeds in the metadata blocks
-5. **Stash capacity** (size_t): the stash capacity expressed in number of blocks
-6. **IP** (int): IP of the server
-7. **PORT** (std::string): the port where the server is listening to accept connections (used in ```./server PORT```)
+Clone the repository and enter its root directory:
 
-To create the Ring ORAM tree the code requires a file from which reading the real blocks. Then the state of each connection is stored on files when the connection is closed, so that a client can connect to the server and continue to perform queries by just starting a new connection. To do this the client needs the names of the following files (all std::string):
+```bash
+git clone https://github.com/MariagiovannaRotundo/Ring-ORAM
+cd Ring-ORAM
+```
 
-1. File containing the real blocks
-2. Name of the file where the server stores the Ring ORAM tree
-3. Name of the file where the client stores the content of the position map associated with the Ring ORAM tree
-4. Name of the file where the client stores the content of the stash
-5. Name of the file where the client stores the number of queries performed so far
-6. Name of the file where the client stores the information needed for encrypt and decrypt the Ring ORAM blocks
+Build and start a server listening on port `5000`:
 
-Funtions:
+```bash
+chmod +x start.sh
+./start.sh 5000
+```
 
-1. Import the code in *client-server/client/client.hpp*
-2. Create an instance of the object ```Client v_client(B, N, Z, seed's_bits);```
-3. Set the capacity of the stash with ```v_client.set_stash_capacity(stash_capacity);```
-4. Connect to the server with ```v_client.connect(PORT, IP);```
-5. Create the Ring ORAM tree and store in it the real blocks with ```v_client.create(Ring_ORAM_tree_filename, real_block_filename, position_map_filename, stash_filename);```
-6. Perform the read queries with ```v_client.read(block_id, string_where_store_the_block_content, true/false);```. Here set the flag to true is you want to use the XOR technique in the blocks retrieval from the server, false otherwise
-7. Close the connection with the server with ```v_client.close(position_map_filename, stash_filename, counting_queries_filename, encryption_filename);```
+Replace `5000` with the desired listening port. Multiple server instances can run on different ports. Use separate files for independent ORAM instances.
+
+The client and server are separate processes and can run on different machines. 
 
 
-In case of reconnection to the server and loading of a Ring ORAM tree already created before the steps to follows are the same except for the number **5** that must be replaced as follow:
+## Configuration
 
-5. Load the tree and all the needed information with ```v_client.open(Ring_ORAM_tree_filename, position_map_filename, stash_filename, counting_queries_filename, encryption_filename);```
+Ring ORAM stores fixed-size data blocks. The following values are needed to configure a client:
 
-To perform a write query, replace step 6 with the following two function calls, executed in this order. So, first we call:
+| Parameter | C++ type | Description |
+| --- | --- | --- |
+| `N` | `size_t` | Number of logical data blocks to store. |
+| `B` | `size_t` | Size of each data block, in bytes. |
+| `Z` | `size_t` | Maximum number of real blocks in each tree node. This affects tree size and maintenance costs. |
+| `seed_bits` | `size_t` | Length of the seed stored in the metadata, in bits. Use `128`; this is not an AES key-length selector. |
+| `stash_capacity` | `size_t` | Maximum number of data blocks held in the client-side stash. |
+| `IP` | `std::string` | Server IP address. |
+| `PORT` | `int` | Server listening port. |
 
-6. ```v_client.read_for_update(block_id, string_where_store_the_block_content, true/false);``` where set the flag to true is you want to use the XOR technique in the blocks retrieval from the server, false otherwise
+The implementation derives the eviction interval `A` and dummy-block parameter `S` from `Z`. They do not need to be supplied separately. Increasing `Z` changes the balance between storage requirements, maintenance frequency, and the work performed during maintenance. Its performance effects depend on the configuration and workload.
 
-and then:
+The stash capacity is not a limit on total client memory. The client also maintains the position map and cryptographic state, including initialization vectors (IVs) and authentication tags.
 
-6. ```v_client.write_updated(new_block_content);```
 
-Note that when a query with writing is started using the first method of these last two, it must be concluded calling the second method. However, for second method can be called on any content of size B, included the one just retrieved.
+## Input data and persistent state
 
-#### Simulation implementation
+Ring ORAM instance initialization reads the data from a local text file containing one block per line. Prepare `N` blocks, each containing exactly `B` bytes of content. For example, a dataset with `N = 17` and `B = 7` contains 17 lines of seven-byte records. The record size is measured in bytes, not necessarily in characters.
 
-Download of the code with ```git clone https://github.com/MariagiovannaRotundo/Ring-ORAM``` and write the main for the client using the same methods described above for the client-server implementation. 
+The interface uses the following filenames, all represented as `std::string` values:
 
-Note that the only difference in the structure the code should have is that there is no server istance running. So, the point **4** in the list of functions above must be skipped.
+| Filename | Location | Purpose |
+| --- | --- | --- |
+| `blocks_file` | Client | Plaintext input data used to create and populate the tree. |
+| `tree_file` | Server | Persistent Ring ORAM tree. |
+| `position_map_file` | Client | Mapping from logical block identifiers to tree leaves. |
+| `stash_file` | Client | Contents of the stash. |
+| `query_count_file` | Client | Access counter used to schedule protocol maintenance. |
+| `encryption_file` | Client | Cryptographic state required to resume access to the encrypted tree. |
+
+Input data file is not changed from inizialization, and all other client-side files are overwritten when the client closes the connection with the server, storing the persistent state on the client. A session is restored by using the content of these files, thus different files must be usd for different Ring ORAM instances.
 
 
 
-Examples of main for the client instance are in the *test* directories.
+## Using the C++ high-level interface
 
-## Run a test
+The interface is defined in `client-server/client/client.hpp`. Adjust the include path to match your project layout. Your application must be compiled with C++20 support and linked against the required dependencies. The build configuration used by the included client example (in the following) provides a starting point for integrating the library into a custom application.
 
-Download of the code with ```git clone https://github.com/MariagiovannaRotundo/Ring-ORAM```.
+### Create a tree and read a block
+
+The following example assumes that the server is listening on port `5000` and that `text_blocks.txt` contains 17 blocks of seven bytes each:
+
+```cpp
+#include <cstddef>
+#include <string>
+#include "client-server/client/client.hpp"
+
+int main() {
+    const std::size_t N = 17;
+    const std::size_t B = 7;
+    const std::size_t Z = 4;
+    const std::size_t seed_bits = 128;
+    const std::size_t stash_capacity = 5;
+
+    std::string IP = "127.0.0.1";
+    int PORT = 5000;
+    const bool use_xor = true;
+
+    std::string blocks_file = "text_blocks.txt";
+    std::string tree_file = "example_tree.dat";
+    std::string position_map_file = "example_position_map.dat";
+    std::string stash_file = "example_stash.dat";
+    std::string query_count_file = "example_query_count.dat";
+    std::string encryption_file = "example_encryption.dat";
+
+    Client client(B, N, Z, seed_bits);
+    client.set_stash_capacity(stash_capacity);
+    client.connect(PORT, IP);
+
+    client.create(tree_file, blocks_file, position_map_file, stash_file);
+
+    std::size_t block_id = 0;
+    std::string block_content;
+    client.read(block_id, block_content, use_xor);
+
+    client.close(position_map_file, stash_file, query_count_file, encryption_file);
+
+    return 0;
+}
+```
+
+Block identifiers range from `0` to `N - 1`. The retrieved content is written to `block_content`.
+
+Set `use_xor` to `true` to enable XOR-based retrieval where the server returns the XOR of the blocks, or `false` if the server must returns all the blocks and not their XOR. The library handles remapping, eviction, and reshuffling internally.
 
 
-Then, compile the code for the tests with
+### Update a block
 
-1. ```chmod +x test.sh```
-2. ```./test.sh```
+An update consists of two calls, made in this order while the connection is open:
 
-then, for the client-server implementation, launch as described below the exacutables in *client-server/test*
+```cpp
+client.read_for_update(block_id, block_content, use_xor);
 
-1. ```./main_server 5000```
-2. ```./main_client 17 7 4 128 15 text_blocks.txt```
+// Compute a replacement containing exactly B bytes.
+std::string new_block_content = block_content;
+new_block_content[0] = 'X';  // Example modification; B is positive.
 
-while for the simulation implementation, launch as described below the exacutables in *simulation/test*
+client.write_updated(new_block_content);
+```
 
-- ```./main_client 17 7 4 128 15 text_blocks.txt```
+Always complete a `read_for_update(...)` operation with `write_updated(...)` before starting another operation or closing the connection. The replacement must contain exactly `B` bytes. Passing the original, unchanged contents is also allowed.
+
+Use this sequence in place of a read when an update is needed. It does not replace the final `close(...)` call.
+
+
+
+### Resume an existing instance
+
+In a later execution, use the same configuration and the saved filenames. After connecting, call `open(...)` instead of `create(...)`:
+
+```cpp
+Client client(B, N, Z, seed_bits);
+client.set_stash_capacity(stash_capacity);
+client.connect(PORT, IP);
+
+client.open(tree_file, position_map_file, stash_file, query_count_file, encryption_file);
+
+std::string block_content;
+client.read(block_id, block_content, use_xor);
+
+client.close(position_map_file, stash_file, query_count_file, encryption_file);
+```
+
+The variables in this snippet have the same meanings as in the creation example. `open(...)` restores the client state and selects the existing server-side tree. Reopening an instance does not require the original plaintext input file or rebuilding the tree.
+
+
+## Build and run the included example
+
+From the repository root, build the test executables:
+
+```bash
+chmod +x test.sh
+./test.sh
+```
+
+The executables are located in `client-server/test`.
+
+In one terminal, start the server:
+
+```bash
+cd client-server/test
+./main_server 5000
+```
+
+If a server is already running on port `5000`, reuse that server rather than starting another on the same port.
+
+In a second terminal, navigate to the repository's `client-server/test` directory and run:
+
+```bash
+./main_client 17 7 4 128 15 text_blocks.txt
+```
+
+The positional arguments are:
+
+```text
+./main_client N B Z seed_bits stash_capacity blocks_file
+```
+
+This example uses 17 blocks of seven bytes each, with at most four real blocks per bucket, a 128-bit metadata seed, and a stash capacity of 15 blocks. 
+
+The command-line arguments shown above do not include the server address or port, but the command assumes that the example client is configured to connect to `127.0.0.1:5000`. 
+
+## License
+
+The software is distributed under the GNU General Public License v3.0.
+
