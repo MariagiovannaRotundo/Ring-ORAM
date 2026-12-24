@@ -32,7 +32,7 @@ chmod +x start.sh
 ./start.sh 5000
 ```
 
-Replace `5000` with the desired listening port. Multiple server instances can run on different ports. Use separate files for independent ORAM instances.
+This script builds the `server` executable and starts it on port `5000`. Replace `5000` with the desired listening port. Multiple server instances can run on different ports. Use separate files for independent ORAM instances. 
 
 The client and server are separate processes and can run on different machines. 
 
@@ -89,11 +89,11 @@ The following example assumes that the server is listening on port `5000` and th
 #include "client-server/client/client.hpp"
 
 int main() {
-    const std::size_t N = 17;
-    const std::size_t B = 7;
-    const std::size_t Z = 4;
-    const std::size_t seed_bits = 128;
-    const std::size_t stash_capacity = 5;
+    const size_t N = 17;
+    const size_t B = 7;
+    const size_t Z = 4;
+    const size_t seed_bits = 128;
+    const size_t stash_capacity = 5;
 
     std::string IP = "127.0.0.1";
     int PORT = 5000;
@@ -112,7 +112,7 @@ int main() {
 
     client.create(tree_file, blocks_file, position_map_file, stash_file);
 
-    std::size_t block_id = 0;
+    size_t block_id = 0;
     std::string block_content;
     client.read(block_id, block_content, use_xor);
 
